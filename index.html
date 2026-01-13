@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>REVELATIO - Arquivo Histórico</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;800;900&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;800;900&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Special+Elite&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-color: #e2dcd0;
@@ -21,6 +21,7 @@
             touch-action: manipulation;
         }
         .font-playfair { font-family: 'Playfair Display', serif; }
+        .font-typewriter { font-family: 'Special Elite', cursive; }
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
         
@@ -52,7 +53,7 @@
         /* ESTILOS DE IMPRESSÃO */
         @media print {
             body { background: white !important; color: black !important; }
-            #cursor, .nav-arrow, button, header:not(.print-header), footer, #stats-header { display: none !important; }
+            #cursor, .nav-arrow, button, header:not(.print-header), footer, #stats-header, .help-trigger { display: none !important; }
             #modal-container { position: absolute !important; display: block !important; }
             .bg-stone-950, .bg-stone-900 { background: white !important; color: black !important; border: 1px solid #ddd !important; }
             .text-emerald-400 { color: #065f46 !important; }
@@ -69,6 +70,11 @@
 <body>
     <div id="cursor" class="custom-cursor"></div>
     
+    <!-- Botão de Ajuda -->
+    <button onclick="toggleHelp()" class="help-trigger fixed top-4 right-4 z-[150] w-10 h-10 md:w-12 md:h-12 bg-stone-900 text-amber-500 rounded-full flex items-center justify-center font-playfair font-bold text-xl md:text-2xl shadow-xl border-2 border-stone-700 hover:bg-black transition-all active:scale-90" title="Manual do Investigador">
+        ?
+    </button>
+
     <div id="app" class="min-h-screen p-4 md:p-8 max-w-7xl mx-auto select-none">
         <!-- Conteúdo injetado pelo motor JS -->
     </div>
@@ -123,6 +129,67 @@
             startTimer();
         }
 
+        function toggleHelp() {
+            const modal = document.getElementById('modal-container');
+            if (!modal.classList.contains('hidden')) {
+                modal.classList.add('hidden');
+                return;
+            }
+            modal.innerHTML = `
+                <div class="fixed inset-0 bg-stone-900/90 backdrop-blur-sm flex items-center justify-center p-4 animate-fade z-[300]">
+                    <div class="bg-[#fdfbf7] max-w-2xl w-full p-8 md:p-12 shadow-2xl border-2 border-stone-800 relative overflow-y-auto max-h-[90vh]">
+                        <button onclick="closeModal()" class="absolute top-4 right-4 text-stone-400 hover:text-stone-900 font-bold text-2xl">×</button>
+                        
+                        <div class="text-center mb-10">
+                            <h2 class="font-playfair text-3xl font-black uppercase tracking-tighter italic border-b-2 border-stone-900 pb-2 inline-block">Protocolo do Investigador</h2>
+                        </div>
+
+                        <div class="space-y-8 font-typewriter text-sm md:text-base text-stone-800 leading-relaxed">
+                            <section class="flex gap-4">
+                                <span class="bg-stone-900 text-amber-500 w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center font-bold">1</span>
+                                <div>
+                                    <h4 class="font-black uppercase mb-1">Recuperação de Imagem</h4>
+                                    <p>Utilize o rato ou o toque para remover a camada de oxidação (camada escura) sobre o retrato. É necessário revelar pelo menos 35% do documento para desbloquear a validação.</p>
+                                </div>
+                            </section>
+
+                            <section class="flex gap-4">
+                                <span class="bg-stone-900 text-amber-500 w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center font-bold">2</span>
+                                <div>
+                                    <h4 class="font-black uppercase mb-1">Validação Histórica</h4>
+                                    <p>Um documento revelado não é um documento oficial. Clique em "Validar Identidade" e responda corretamente às duas questões biográficas para confirmar a autenticidade.</p>
+                                </div>
+                            </section>
+
+                            <section class="flex gap-4">
+                                <span class="bg-stone-900 text-amber-500 w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center font-bold">3</span>
+                                <div>
+                                    <h4 class="font-black uppercase mb-1">Progresso do Arquivo</h4>
+                                    <p>Navegue entre os 19 registos presidenciais utilizando a galeria inferior. Utilize as setas laterais se o seu dispositivo não permitir scroll lateral fluído.</p>
+                                </div>
+                            </section>
+
+                            <section class="flex gap-4">
+                                <span class="bg-stone-900 text-amber-500 w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center font-bold">4</span>
+                                <div>
+                                    <h4 class="font-black uppercase mb-1">Parecer Final</h4>
+                                    <p>Ao concluir todos os registos, o sistema gerará um Parecer Histórico com a sua taxa de eficiência. Pode imprimir este relatório para os seus registos físicos.</p>
+                                </div>
+                            </section>
+                        </div>
+
+                        <div class="mt-12 text-center opacity-40 grayscale pointer-events-none">
+                            <div class="text-[10px] font-black tracking-widest uppercase mb-2">Selo de Autenticidade</div>
+                            <div class="w-16 h-16 border-4 border-stone-900 rounded-full mx-auto flex items-center justify-center font-playfair text-xl font-black">RP</div>
+                        </div>
+
+                        <button onclick="closeModal()" class="mt-8 w-full bg-stone-900 text-white py-4 font-black uppercase tracking-widest text-xs border-b-4 border-stone-700 hover:bg-black transition-all">Compreendido</button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
         function startTimer() {
             if (timerInterval) clearInterval(timerInterval);
             timerInterval = setInterval(() => { state.timer++; updateStats(); }, 1000);
@@ -163,8 +230,8 @@
         function handleDraw(e) {
             if (!state.isDrawing || state.photos[state.currentIndex].solved) return;
             const rect = canvas.getBoundingClientRect();
-            const x = (e.clientX || e.touches?.[0]?.clientX) - rect.left;
-            const y = (e.clientY || e.touches?.[0]?.clientY) - rect.top;
+            const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+            const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
             
             ctx.globalCompositeOperation = 'destination-out';
             ctx.beginPath();
