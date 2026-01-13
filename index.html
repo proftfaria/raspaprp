@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>REVELATIO - Arquivo Histórico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;800;900&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #e2dcd0;
+            --stone-900: #1c1917;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--stone-900);
+            margin: 0;
+            overflow-x: hidden;
+            font-family: 'Crimson Pro', serif;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .font-playfair { font-family: 'Playfair Display', serif; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        canvas { touch-action: none; cursor: crosshair; display: block; width: 100%; height: 100%; }
+        
+        .custom-cursor {
+            width: 50px; height: 50px;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(2px);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            transform: translate(-50%, -50%);
+            display: none;
+        }
+        @media (hover: hover) { .custom-cursor { display: block; } }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
+        
+        /* Ajuste para garantir que as setas de navegação sejam visíveis e clicáveis */
+        .nav-arrow {
+            transition: all 0.2s;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+        .nav-arrow:active { transform: translateY(-50%) scale(0.9); }
+    </style>
+</head>
+<body>
+    <div id="cursor" class="custom-cursor"></div>
+    
+    <div id="app" class="min-h-screen p-4 md:p-8 max-w-7xl mx-auto select-none">
+        <!-- Conteúdo injetado pelo motor JS -->
+    </div>
+
+    <div id="modal-container" class="fixed inset-0 z-[200] hidden"></div>
+
+    <script>
+        const REVEAL_THRESHOLD = 35;
+        const GALLERY_CONFIG = {
+            1: { title: "Manuel de Arriaga 1911-1915", description: "Primeiro Presidente da República Portuguesa, advogado e escritor madeirense.", quizzes: [{ question: "Qual era a profissão de Manuel de Arriaga?", options: ["Advogado", "Médico", "Engenheiro"], correct: 0 }, { question: "Onde nasceu Manuel de Arriaga?", options: ["Lisboa", "Porto", "Horta (Açores)"], correct: 2 }] },
+            2: { title: "Teófilo Braga 1915", description: "Escritor, poeta e político republicano que ocupou a presidência interinamente.", quizzes: [{ question: "Quantas vezes Teófilo Braga foi Presidente?", options: ["Uma vez", "Duas vezes", "Três vezes"], correct: 1 }, { question: "Teófilo Braga era um seguidor de que corrente filosófica?", options: ["Positivismo", "Existencialismo", "Nacionalismo"], correct: 0 }] },
+            3: { title: "Bernardino Machado 1915-1917/ 1925-1926", description: "Único presidente a exercer dois mandatos não consecutivos na Primeira República.", quizzes: [{ question: "Quantos mandatos completos teve Bernardino Machado?", options: ["Nenhum", "Um", "Dois"], correct: 2 }, { question: "Em que país Bernardino Machado nasceu?", options: ["Brasil", "Portugal", "Angola"], correct: 0 }] },
+            4: { title: "Sidónio Pais 1917-1918", description: "Presidente carismático conhecido como 'Presidente-Rei', assassinado em 1918.", quizzes: [{ question: "Como terminou a presidência de Sidónio Pais?", options: ["Renúncia", "Assassinato", "Golpe militar"], correct: 1 }, { question: "Em que local foi Sidónio Pais assassinado?", options: ["Palácio de Belém", "Assembleia da República", "Estação do Rossio"], correct: 2 }] },
+            5: { title: "Canto e Castro 1918-1919", description: "Almirante que assumiu a presidência após o assassinato de Sidónio Pais.", quizzes: [{ question: "Qual era a patente militar de Canto e Castro?", options: ["General", "Coronel", "Almirante"], correct: 2 }, { question: "Canto e Castro governou durante quanto tempo aproximadamente?", options: ["1 ano", "4 anos", "10 anos"], correct: 0 }] },
+            6: { title: "António José de Almeida 1919-1923", description: "Médico e político republicano, fundador do Partido Evolucionista.", quizzes: [{ question: "Que partido fundou António José de Almeida?", options: ["Partido Republicano", "Partido Democrático", "Partido Evolucionista"], correct: 2 }, { question: "Qual é o feito único de António José de Almeida na 1ª República?", options: ["Fez 2 mandatos", "Cumpriu o mandato até ao fim", "Nunca foi exilado"], correct: 1 }] },
+            7: { title: "Manuel Teixeira Gomes 1923-1925", description: "Escritor e diplomata que renunciou voluntariamente à presidência.", quizzes: [{ question: "Como terminou o mandato de Teixeira Gomes?", options: ["Renúncia voluntária", "Fim do mandato", "Deposição"], correct: 0 }, { question: "Teixeira Gomes era natural de que região?", options: ["Algarve", "Alentejo", "Minho"], correct: 0 }] },
+            8: { title: "Mendes Cabeçadas 1926", description: "Militar que liderou o golpe de 28 de maio, presidente por apenas 17 dias.", quizzes: [{ question: "Quanto tempo durou a presidência de Cabeçadas?", options: ["17 dias", "3 meses", "1 ano"], correct: 0 }, { question: "Cabeçadas participou na revolução de que ano além de 1926?", options: ["1910", "1918", "1921"], correct: 0 }] },
+            9: { title: "Gomes da Costa 1926", description: "General que governou por apenas um mês durante a Ditadura Militar.", quizzes: [{ question: "Quanto tempo esteve Gomes da Costa na presidência?", options: ["Uma semana", "Um mês", "Seis meses"], correct: 1 }, { question: "Em que conflito Gomes da Costa comandou o CEP?", options: ["Guerra Civil", "1ª Guerra Mundial", "Guerra Colonial"], correct: 1 }] },
+            10: { title: "Óscar Carmona 1926-1951", description: "Presidente mais longevo da história portuguesa, governou durante 25 anos.", quizzes: [{ question: "Quantos anos governou Óscar Carmona?", options: ["15 anos", "20 anos", "25 anos"], correct: 2 }, { question: "Quem era o Chefe de Governo durante a maior parte do mandato de Carmona?", options: ["Salazar", "Marcelo Caetano", "Norton de Matos"], correct: 0 }] },
+            11: { title: "Craveiro Lopes 1951-1958", description: "Militar e político que governou durante o Estado Novo de Salazar.", quizzes: [{ question: "Sob que regime governou Craveiro Lopes?", options: ["República", "Estado Novo", "Monarquia"], correct: 1 }, { question: "Por que motivo Craveiro Lopes não teve um segundo mandato?", options: ["Renunciou", "Salazar não o apoiou", "Faleceu"], correct: 1 }] },
+            12: { title: "Américo Tomás 1958-1974", description: "Último presidente do Estado Novo, deposto pela Revolução de 25 de Abril.", quizzes: [{ question: "Que acontecimento terminou o mandato de Américo Tomás?", options: ["Eleições", "Revolução de Abril", "Renúncia"], correct: 1 }, { question: "Para onde foi exilado Américo Tomás em 1974?", options: ["Brasil", "Espanha", "França"], correct: 0 }] },
+            13: { title: "António de Spínola 1974", description: "General autor do livro 'Portugal e o Futuro', primeiro presidente pós-25 de Abril.", quizzes: [{ question: "Que livro escreveu Spínola antes de ser presidente?", options: ["Portugal e o Futuro", "A Revolução", "Memórias"], correct: 0 }, { question: "Qual era a característica visual mais marcante de Spínola?", options: ["Barba", "Monóculo", "Cicatriz"], correct: 1 }] },
+            14: { title: "Costa Gomes 1974-1976", description: "General que conduziu Portugal durante o período revolucionário do PREC.", quizzes: [{ question: "Durante que período histórico governou Costa Gomes?", options: ["Estado Novo", "PREC", "Democracia estável"], correct: 1 }, { question: "Qual era a alcunha de Costa Gomes pela sua cautela política?", options: ["O Audaz", "O Marechal da Paz", "O Estratega"], correct: 1 }] },
+            15: { title: "Ramalho Eanes 1976-1986", description: "Primeiro presidente eleito em democracia, consolidou o regime democrático.", quizzes: [{ question: "Qual foi o papel histórico de Ramalho Eanes?", options: ["Último do Estado Novo", "Primeiro eleito em democracia", "Líder revolucionário"], correct: 1 }, { question: "Quantas vezes foi eleito Ramalho Eanes por sufrágio direto?", options: ["Uma", "Três", "Duas"], correct: 2 }] },
+            16: { title: "Mário Soares 1986-1996", description: "Histórico líder socialista, fundador do PS e figura da resistência antifascista.", quizzes: [{ question: "Que partido fundou Mário Soares?", options: ["PS", "PSD", "CDS"], correct: 0 }, { question: "Soares foi o primeiro presidente _____ da democracia.", options: ["Militar", "Civil", "Economista"], correct: 1 }] },
+            17: { title: "Jorge Sampaio 1996-2006", description: "Advogado e político socialista, presidente durante a viragem do milénio.", quizzes: [{ question: "Qual era a profissão de Jorge Sampaio?", options: ["Advogado", "Médico", "Professor"], correct: 0 }, { question: "Em que cidade Jorge Sampaio foi Presidente da Câmara?", options: ["Porto", "Coimbra", "Lisboa"], correct: 2 }] },
+            18: { title: "Cavaco Silva 2006-2016", description: "Economista e antigo Primeiro-Ministro, primeiro presidente de centro-direita em democracia.", quizzes: [{ question: "Qual era a formação académica de Cavaco Silva?", options: ["Direito", "Economia", "Engenharia"], correct: 1 }, { question: "Durante quanto tempo Cavaco Silva foi Primeiro-Ministro antes de ser Presidente?", options: ["5 anos", "10 anos", "15 anos"], correct: 1 }] },
+            19: { title: "Marcelo Rebelo de Sousa 2016-2026", description: "Professor universitário e comentador político conhecido pela sua proximidade com os portugueses.", quizzes: [{ question: "Qual é a característica mais conhecida de Marcelo?", options: ["Proximidade com as pessoas", "Distanciamento", "Rigidez protocolar"], correct: 0 }, { question: "Em que área do Direito é Marcelo Professor Catedrático?", options: ["Direito Penal", "Direito Público", "Direito Civil"], correct: 1 }] }
+        };
+
+        let state = {
+            currentIndex: 0,
+            photos: [],
+            score: 0,
+            failures: 0,
+            timer: 0,
+            revealPct: 0,
+            isDrawing: false,
+            quizStep: 0,
+            quizAnswered: false,
+            investigatorName: ""
+        };
+
+        let canvas, ctx, timerInterval;
+
+        function init() {
+            state.photos = Object.entries(GALLERY_CONFIG).map(([id, data]) => ({
+                ...data, id: parseInt(id), imageUrl: `./image${id}.jpg`, unlocked: false, solved: false
+            }));
+            setupCursor();
+            render();
+            startTimer();
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => { state.timer++; updateStats(); }, 1000);
+        }
+
+        function setupCursor() {
+            const cursor = document.getElementById('cursor');
+            window.addEventListener('mousemove', e => {
+                cursor.style.left = e.clientX + 'px';
+                cursor.style.top = e.clientY + 'px';
+            });
+        }
+
+        function initCanvas() {
+            canvas = document.getElementById('scratch-canvas');
+            if (!canvas) return;
+            ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            // Estilo da camada de raspagem
+            ctx.fillStyle = '#292524';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < 4000; i++) {
+                ctx.fillStyle = `rgba(180, 180, 180, 0.05)`;
+                ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 2, 2);
+            }
+
+            const startDraw = (e) => { state.isDrawing = true; handleDraw(e); };
+            const stopDraw = () => { state.isDrawing = false; checkReveal(); };
+
+            canvas.addEventListener('pointerdown', startDraw);
+            canvas.addEventListener('pointermove', handleDraw);
+            canvas.addEventListener('pointerup', stopDraw);
+            canvas.addEventListener('pointercancel', stopDraw);
+        }
+
+        function handleDraw(e) {
+            if (!state.isDrawing || state.photos[state.currentIndex].solved) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX || e.touches?.[0]?.clientX) - rect.left;
+            const y = (e.clientY || e.touches?.[0]?.clientY) - rect.top;
+            
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath();
+            ctx.arc(x, y, window.innerWidth < 768 ? 35 : 50, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (Math.random() > 0.97) checkReveal();
+        }
+
+        function checkReveal() {
+            if (state.photos[state.currentIndex].solved) return;
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let transparent = 0;
+            const step = 128; 
+            for (let i = 0; i < pixels.length; i += step) { if (pixels[i + 3] < 128) transparent++; }
+            const pct = Math.round((transparent / (pixels.length / step)) * 100);
+            state.revealPct = pct;
+            
+            const bar = document.getElementById('reveal-bar');
+            const txt = document.getElementById('reveal-text');
+            if (bar) bar.style.width = pct + '%';
+            if (txt) txt.innerText = pct + '%';
+            
+            if (pct >= REVEAL_THRESHOLD && !state.photos[state.currentIndex].unlocked) {
+                state.photos[state.currentIndex].unlocked = true;
+                const btn = document.getElementById('quiz-btn');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.className = "mt-6 w-full py-4 font-black uppercase tracking-widest transition-all border-2 text-xs bg-amber-500 text-stone-900 border-amber-500 hover:bg-amber-400 active:scale-95";
+                }
+                if (bar) bar.classList.replace('bg-amber-500', 'bg-green-500');
+            }
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            const photo = state.photos[state.currentIndex];
+
+            app.innerHTML = `
+                <header class="text-center mb-6 md:mb-10 animate-fade">
+                    <h1 class="font-playfair text-5xl md:text-8xl font-black text-stone-900 mb-2 tracking-tight">REVELATIO</h1>
+                    <p class="text-stone-500 tracking-[0.3em] uppercase text-[10px] md:text-xs font-bold">Arquivo Histórico de Portugal</p>
+                </header>
+
+                <main class="grid lg:grid-cols-12 gap-6 md:gap-10 items-start animate-fade">
+                    <div class="lg:col-span-7">
+                        <div class="aspect-[4/3] bg-stone-950 border-4 md:border-8 border-stone-900 shadow-2xl overflow-hidden relative">
+                            <!-- object-contain garante que a cabeça não seja cortada -->
+                            <img src="${photo.imageUrl}" class="absolute inset-0 w-full h-full object-contain transition-all duration-700 ${photo.solved ? 'grayscale-0 opacity-100' : 'grayscale opacity-40'}">
+                            <canvas id="scratch-canvas" class="absolute inset-0 z-10 ${photo.solved ? 'hidden' : ''}"></canvas>
+                            ${photo.solved ? `<div class="absolute inset-0 flex items-center justify-center z-20 animate-fade"><div class="bg-stone-900/90 text-white px-6 py-3 font-playfair text-xl md:text-2xl italic border border-white/20 shadow-2xl">Arquivo Validado</div></div>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-6">
+                        <div class="bg-stone-800 text-stone-100 p-6 md:p-8 shadow-2xl flex flex-col border-b-8 border-amber-600">
+                            <div id="stats-header" class="flex gap-4 mb-6 text-[10px] font-black uppercase bg-stone-900 p-3 self-start border border-stone-700 font-mono">
+                                <span class="text-amber-400">★ ${state.score}</span><span class="text-red-400">✗ ${state.failures}</span><span class="text-blue-400">⏱ ${formatTime(state.timer)}</span>
+                            </div>
+                            <div class="mb-6">
+                                <div class="flex justify-between items-end mb-2"><span class="text-[10px] tracking-widest text-stone-400 uppercase">Revelação</span><span id="reveal-text" class="text-xl font-black text-amber-500">${state.revealPct}%</span></div>
+                                <div class="h-2 bg-stone-900 rounded-full overflow-hidden border border-stone-700"><div id="reveal-bar" class="h-full transition-all duration-300 ${photo.unlocked ? 'bg-green-500' : 'bg-amber-500'}" style="width: ${state.revealPct}%"></div></div>
+                            </div>
+                            <div class="border-b border-stone-600 pb-4 mb-4">
+                                <span class="text-[10px] text-stone-400 uppercase tracking-widest font-bold">Doc. #${photo.id.toString().padStart(3, '0')}</span>
+                                <h2 class="font-playfair text-2xl md:text-3xl font-bold mt-1 uppercase text-amber-500 tracking-tight leading-none">${photo.title}</h2>
+                            </div>
+                            <p class="text-stone-300 text-base md:text-lg italic leading-relaxed flex-grow">"${photo.description}"</p>
+                            <button id="quiz-btn" onclick="openQuiz()" ${!photo.unlocked || photo.solved ? 'disabled' : ''} class="mt-6 w-full py-4 font-black uppercase tracking-widest transition-all border-2 text-xs ${photo.solved ? 'border-stone-700 text-stone-600 cursor-not-allowed' : (photo.unlocked ? 'bg-amber-500 text-stone-900 border-amber-500 hover:bg-amber-400 active:scale-95' : 'border-stone-700 text-stone-600 opacity-50 cursor-not-allowed')}">${photo.solved ? 'Evidência Confirmada' : 'Validar Identidade'}</button>
+                        </div>
+                        <button onclick="nextStep()" ${!photo.solved ? 'disabled' : ''} class="w-full py-5 font-bold uppercase tracking-widest shadow-xl border-b-4 transition-all active:translate-y-1 ${photo.solved ? 'bg-stone-900 text-white border-stone-700 hover:bg-black' : 'bg-stone-200 text-stone-400 border-stone-300 cursor-not-allowed'}">${state.currentIndex === state.photos.length - 1 ? 'Concluir Investigação' : 'Próxima Evidência →'}</button>
+                    </div>
+                </main>
+
+                <footer class="mt-12 pt-8 border-t border-stone-300 relative px-12 group">
+                    <button onclick="scrollGallery(-1)" class="nav-arrow absolute left-0 top-1/2 -translate-y-1/2 bg-stone-900 text-white w-10 h-16 flex items-center justify-center z-20 hover:bg-black md:opacity-0 md:group-hover:opacity-100 transition-opacity">←</button>
+                    <div id="gallery-scroll" class="flex gap-4 overflow-x-auto pb-6 scrollbar-hide px-2 scroll-smooth">
+                        ${state.photos.map((p, i) => `
+                            <button onclick="jumpTo(${i})" class="w-16 h-16 md:w-20 md:h-20 flex-shrink-0 border-2 transition-all relative overflow-hidden ${state.currentIndex === i ? 'border-stone-900 scale-110 shadow-lg z-10' : 'border-stone-300 opacity-60 hover:opacity-100'}">
+                                ${p.unlocked || p.solved ? `<img src="${p.imageUrl}" class="w-full h-full object-cover grayscale">` : `<div class="w-full h-full bg-stone-300 flex items-center justify-center text-xs font-bold text-stone-500">${p.id}</div>`}
+                                ${p.solved ? `<div class="absolute top-1 right-1 bg-green-500 w-3 h-3 rounded-full border-2 border-[#e2dcd0]"></div>` : ''}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <button onclick="scrollGallery(1)" class="nav-arrow absolute right-0 top-1/2 -translate-y-1/2 bg-stone-900 text-white w-10 h-16 flex items-center justify-center z-20 hover:bg-black md:opacity-0 md:group-hover:opacity-100 transition-opacity">→</button>
+                </footer>
+            `;
+            requestAnimationFrame(initCanvas);
+        }
+
+        function scrollGallery(dir) {
+            const el = document.getElementById('gallery-scroll');
+            const scrollAmount = window.innerWidth < 768 ? 160 : 320;
+            el.scrollLeft += dir * scrollAmount;
+        }
+
+        function openQuiz(step = 0) {
+            state.quizStep = step;
+            state.quizAnswered = false;
+            const photo = state.photos[state.currentIndex];
+            const currentQuiz = photo.quizzes[step];
+            const modal = document.getElementById('modal-container');
+            modal.innerHTML = `
+                <div class="fixed inset-0 bg-stone-900/95 backdrop-blur-md flex items-center justify-center p-4 animate-fade">
+                    <div class="bg-[#f2efe9] max-w-lg w-full p-6 md:p-8 shadow-2xl border-t-8 border-stone-900">
+                        <div class="flex justify-between items-center mb-6 border-b border-stone-300 pb-2"><h3 class="font-playfair text-xl md:text-2xl font-bold italic text-stone-800">Validação</h3><span class="text-[10px] font-black bg-stone-900 text-white px-3 py-1 uppercase tracking-widest">Etapa ${step + 1}/2</span></div>
+                        <p class="mb-8 font-bold text-lg md:text-xl text-stone-900 leading-snug">${currentQuiz.question}</p>
+                        <div class="space-y-3">${currentQuiz.options.map((opt, i) => `<button onclick="handleAnswerSelection(${i})" class="quiz-option-btn w-full text-left p-4 md:p-5 text-xs md:text-sm font-black uppercase tracking-wider bg-white border-2 border-stone-200 hover:border-amber-500 transition-all flex justify-between group"><span>${opt}</span><span class="arrow-indicator opacity-0 group-hover:opacity-100">→</span></button>`).join('')}</div>
+                        <div id="quiz-action-container" class="mt-8 min-h-[60px]"></div>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function handleAnswerSelection(idx) {
+            if (state.quizAnswered) return;
+            state.quizAnswered = true;
+            const photo = state.photos[state.currentIndex];
+            const correctIdx = photo.quizzes[state.quizStep].correct;
+            const options = document.querySelectorAll('.quiz-option-btn');
+            const isCorrect = idx === correctIdx;
+            
+            options.forEach((btn, i) => {
+                btn.disabled = true;
+                if (i === correctIdx) btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                else if (i === idx) btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+            });
+
+            const actionContainer = document.getElementById('quiz-action-container');
+            if (isCorrect) {
+                state.score += 50; updateStats();
+                if (state.quizStep === 0) actionContainer.innerHTML = `<button onclick="openQuiz(1)" class="w-full bg-stone-900 text-white py-4 text-xs font-black uppercase tracking-widest border-b-4 border-stone-700 active:scale-95 transition-transform">Próxima Pergunta</button>`;
+                else { photo.solved = true; actionContainer.innerHTML = `<button onclick="closeModal(); render();" class="w-full bg-emerald-600 text-white py-4 text-xs font-black uppercase tracking-widest border-b-4 border-emerald-800 active:scale-95 transition-transform">Concluir Validação</button>`; }
+            } else {
+                state.failures++; updateStats();
+                actionContainer.innerHTML = `<button onclick="openQuiz(${state.quizStep})" class="w-full bg-stone-200 text-stone-700 py-4 text-xs font-black uppercase tracking-widest border-b-4 border-stone-300 active:scale-95 transition-transform">Tentar Novamente</button>`;
+            }
+        }
+
+        function closeModal() { document.getElementById('modal-container').classList.add('hidden'); }
+
+        function nextStep() {
+            if (state.currentIndex < state.photos.length - 1) { state.currentIndex++; state.revealPct = 0; render(); }
+            else { identifyUser(); }
+        }
+
+        function jumpTo(idx) { state.currentIndex = idx; state.revealPct = state.photos[idx].solved ? 100 : 0; render(); }
+
+        function identifyUser() {
+            const modal = document.getElementById('modal-container');
+            modal.innerHTML = `
+                <div class="fixed inset-0 bg-stone-950 flex items-center justify-center p-4 animate-fade z-[300]">
+                    <div class="bg-[#f2efe9] max-w-md w-full p-8 md:p-10 shadow-2xl border-t-8 border-amber-600 text-center">
+                        <h2 class="font-playfair text-2xl md:text-3xl font-black mb-6 italic text-stone-900">Identificação do Investigador</h2>
+                        <p class="text-stone-500 text-[10px] font-bold uppercase tracking-widest mb-6 leading-relaxed">Assine a conclusão do arquivo para gerar o parecer histórico final.</p>
+                        <input type="text" id="user-name" placeholder="INSIRA O SEU NOME" class="w-full p-4 mb-6 border-2 border-stone-300 bg-white font-black text-center text-xs tracking-widest uppercase focus:border-amber-600 outline-none transition-colors">
+                        <button onclick="state.investigatorName = document.getElementById('user-name').value || 'Investigador Anónimo'; showFinal();" class="w-full bg-stone-900 text-white py-4 font-black uppercase tracking-widest text-xs border-b-4 border-stone-700 active:translate-y-1 transition-all">Encerrar Arquivo</button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function showFinal() {
+            const correctAnswers = state.score / 50;
+            const accuracy = Math.round((correctAnswers / (correctAnswers + state.failures)) * 100) || 0;
+
+            const modal = document.getElementById('modal-container');
+            modal.innerHTML = `
+                <div class="fixed inset-0 bg-stone-950 flex items-center justify-center p-4 animate-fade z-[300]">
+                    <div class="bg-[#f2efe9] max-w-4xl w-full p-6 md:p-12 shadow-2xl border-t-8 border-amber-600 space-y-6 md:space-y-10 overflow-y-auto max-h-[95vh] scrollbar-hide text-center">
+                        <header>
+                            <h2 class="font-playfair text-3xl md:text-5xl font-black text-stone-900 uppercase italic leading-none">Parecer Histórico</h2>
+                            <p class="text-stone-500 font-bold uppercase text-[10px] tracking-widest mt-2">Investigador Responsável: <span class="text-stone-900">${state.investigatorName}</span></p>
+                        </header>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 max-w-3xl mx-auto">
+                            <div class="bg-white p-3 md:p-4 border border-stone-200 shadow-sm"><span class="text-[8px] md:text-[10px] uppercase text-stone-500 font-bold block mb-1">Pontos</span><p class="text-xl md:text-2xl font-black text-amber-600">${state.score}</p></div>
+                            <div class="bg-white p-3 md:p-4 border border-stone-200 shadow-sm"><span class="text-[8px] md:text-[10px] uppercase text-stone-500 font-bold block mb-1">Erros</span><p class="text-xl md:text-2xl font-black text-red-600">${state.failures}</p></div>
+                            <div class="bg-white p-3 md:p-4 border border-stone-200 shadow-sm"><span class="text-[8px] md:text-[10px] uppercase text-stone-500 font-bold block mb-1">Eficiência</span><p class="text-xl md:text-2xl font-black text-emerald-600">${accuracy}%</p></div>
+                            <div class="bg-white p-3 md:p-4 border border-stone-200 shadow-sm"><span class="text-[8px] md:text-[10px] uppercase text-stone-500 font-bold block mb-1">Tempo</span><p class="text-xl md:text-2xl font-black text-blue-600">${formatTime(state.timer)}</p></div>
+                        </div>
+
+                        <div class="p-4 md:p-6 bg-stone-900 text-emerald-400 text-left border-l-4 border-emerald-500 shadow-lg">
+                            <span class="text-[9px] uppercase font-bold tracking-widest opacity-60">Status da Investigação</span>
+                            <p class="font-playfair text-lg md:text-xl italic mt-1 leading-tight">
+                                ${accuracy > 90 ? '"Excelência académica. A memória da República está em mãos seguras."' : 
+                                  accuracy > 70 ? '"Investigação rigorosa. Os registos foram validados com sucesso."' : 
+                                  accuracy > 40 ? '"Trabalho de campo satisfatório, com necessidade de revisão bibliográfica."' : 
+                                  '"Arquivo preservado fisicamente, embora com lacunas graves na validação histórica."'}
+                            </p>
+                        </div>
+
+                        <section>
+                            <h3 class="font-playfair text-xl md:text-2xl font-bold mb-6 text-stone-800 border-b border-stone-200 pb-2">Galeria Presidencial Revelada</h3>
+                            <div class="grid grid-cols-4 md:grid-cols-7 gap-2 md:gap-3">
+                                ${state.photos.map(p => `
+                                    <div class="aspect-square bg-stone-950 border border-stone-300 relative group overflow-hidden">
+                                        <img src="${p.imageUrl}" class="w-full h-full object-contain ${p.solved ? 'grayscale-0' : 'grayscale opacity-25'}">
+                                        <div class="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity bg-black/70 p-1">
+                                            <span class="text-[6px] md:text-[8px] text-white font-bold leading-tight uppercase tracking-tighter">${p.title.split(' ')[0]} ${p.title.split(' ')[1]}</span>
+                                        </div>
+                                        ${p.solved ? '<div class="absolute bottom-1 right-1 bg-green-500 w-2 h-2 rounded-full"></div>' : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </section>
+
+                        <button onclick="window.location.reload()" class="w-full max-w-sm bg-stone-900 text-white py-5 font-black uppercase tracking-widest text-xs border-b-4 border-stone-700 hover:bg-black transition-all mx-auto block">Reiniciar Investigação</button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function formatTime(s) { return `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`; }
+
+        function updateStats() {
+            const el = document.getElementById('stats-header');
+            if (el) el.innerHTML = `<span class="text-amber-400">★ ${state.score}</span><span class="text-red-400">✗ ${state.failures}</span><span class="text-blue-400">⏱ ${formatTime(state.timer)}</span>`;
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
