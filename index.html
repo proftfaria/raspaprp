@@ -43,12 +43,27 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
         
-        /* Ajuste para garantir que as setas de navegação sejam visíveis e clicáveis */
         .nav-arrow {
             transition: all 0.2s;
             filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
         }
         .nav-arrow:active { transform: translateY(-50%) scale(0.9); }
+
+        /* ESTILOS DE IMPRESSÃO */
+        @media print {
+            body { background: white !important; color: black !important; }
+            #cursor, .nav-arrow, button, header:not(.print-header), footer, #stats-header { display: none !important; }
+            #modal-container { position: absolute !important; display: block !important; }
+            .bg-stone-950, .bg-stone-900 { background: white !important; color: black !important; border: 1px solid #ddd !important; }
+            .text-emerald-400 { color: #065f46 !important; }
+            .text-amber-500, .text-amber-600 { color: #92400e !important; }
+            .shadow-2xl, .shadow-lg, .shadow-sm { shadow: none !important; box-shadow: none !important; }
+            .scrollbar-hide { overflow: visible !important; }
+            .max-h-\[95vh\] { max-height: none !important; }
+            .print-hidden { display: none !important; }
+            .print-only { display: block !important; }
+            .grid { display: grid !important; }
+        }
     </style>
 </head>
 <body>
@@ -129,7 +144,6 @@
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
             
-            // Estilo da camada de raspagem
             ctx.fillStyle = '#292524';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             for (let i = 0; i < 4000; i++) {
@@ -198,7 +212,6 @@
                 <main class="grid lg:grid-cols-12 gap-6 md:gap-10 items-start animate-fade">
                     <div class="lg:col-span-7">
                         <div class="aspect-[4/3] bg-stone-950 border-4 md:border-8 border-stone-900 shadow-2xl overflow-hidden relative">
-                            <!-- object-contain garante que a cabeça não seja cortada -->
                             <img src="${photo.imageUrl}" class="absolute inset-0 w-full h-full object-contain transition-all duration-700 ${photo.solved ? 'grayscale-0 opacity-100' : 'grayscale opacity-40'}">
                             <canvas id="scratch-canvas" class="absolute inset-0 z-10 ${photo.solved ? 'hidden' : ''}"></canvas>
                             ${photo.solved ? `<div class="absolute inset-0 flex items-center justify-center z-20 animate-fade"><div class="bg-stone-900/90 text-white px-6 py-3 font-playfair text-xl md:text-2xl italic border border-white/20 shadow-2xl">Arquivo Validado</div></div>` : ''}
@@ -315,6 +328,10 @@
             modal.classList.remove('hidden');
         }
 
+        function printReport() {
+            window.print();
+        }
+
         function showFinal() {
             const correctAnswers = state.score / 50;
             const accuracy = Math.round((correctAnswers / (correctAnswers + state.failures)) * 100) || 0;
@@ -322,8 +339,8 @@
             const modal = document.getElementById('modal-container');
             modal.innerHTML = `
                 <div class="fixed inset-0 bg-stone-950 flex items-center justify-center p-4 animate-fade z-[300]">
-                    <div class="bg-[#f2efe9] max-w-4xl w-full p-6 md:p-12 shadow-2xl border-t-8 border-amber-600 space-y-6 md:space-y-10 overflow-y-auto max-h-[95vh] scrollbar-hide text-center">
-                        <header>
+                    <div id="final-report-content" class="bg-[#f2efe9] max-w-4xl w-full p-6 md:p-12 shadow-2xl border-t-8 border-amber-600 space-y-6 md:space-y-10 overflow-y-auto max-h-[95vh] scrollbar-hide text-center relative">
+                        <header class="print-header">
                             <h2 class="font-playfair text-3xl md:text-5xl font-black text-stone-900 uppercase italic leading-none">Parecer Histórico</h2>
                             <p class="text-stone-500 font-bold uppercase text-[10px] tracking-widest mt-2">Investigador Responsável: <span class="text-stone-900">${state.investigatorName}</span></p>
                         </header>
@@ -360,7 +377,18 @@
                             </div>
                         </section>
 
-                        <button onclick="window.location.reload()" class="w-full max-w-sm bg-stone-900 text-white py-5 font-black uppercase tracking-widest text-xs border-b-4 border-stone-700 hover:bg-black transition-all mx-auto block">Reiniciar Investigação</button>
+                        <div class="flex flex-col md:flex-row gap-4 justify-center print-hidden">
+                            <button onclick="printReport()" class="flex-1 max-w-xs bg-amber-600 text-white py-5 font-black uppercase tracking-widest text-xs border-b-4 border-amber-800 hover:bg-amber-700 transition-all flex items-center justify-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                  <path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"/>
+                                  <path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2H5zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4V3zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2H5zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1z"/>
+                                </svg>
+                                Imprimir Relatório
+                            </button>
+                            <button onclick="window.location.reload()" class="flex-1 max-w-xs bg-stone-900 text-white py-5 font-black uppercase tracking-widest text-xs border-b-4 border-stone-700 hover:bg-black transition-all">
+                                Reiniciar Investigação
+                            </button>
+                        </div>
                     </div>
                 </div>
             `;
